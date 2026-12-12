@@ -44,8 +44,8 @@ function speakWithWebSpeech(
   const jpVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
 
   if (jpVoices.length > 0) {
-    const femaleHints = ['nanami', 'haruka', 'kyoko', 'o-ren', 'ayumi', 'female', 'woman', 'google 日本語'];
-    const maleHints = ['keita', 'ichiro', 'otoya', 'daichi', 'male', 'man'];
+    const femaleHints = ['nanami', 'haruka', 'kyoko', 'o-ren', 'ayumi', 'sayaka', 'female', 'woman'];
+    const maleHints = ['keita', 'otoya', 'ichiro', 'daichi', 'hattori', 'takumi', 'male', 'man'];
 
     const hints = gender === 'male' ? maleHints : femaleHints;
     const matched = jpVoices.find((v) =>
@@ -54,13 +54,15 @@ function speakWithWebSpeech(
 
     if (matched) {
       utterance.voice = matched;
-      utterance.pitch = gender === 'male' ? 0.88 : 1.06;
+      // Genuine male voice: keep near 1.0 (0.95) for clear, slightly deep, natural adult Japanese
+      utterance.pitch = gender === 'male' ? 0.95 : 1.04;
     } else {
       utterance.voice = jpVoices[0];
-      utterance.pitch = gender === 'male' ? 0.72 : 1.15;
+      // Avoid robotic distortion when only one system voice exists; use gentle shift only
+      utterance.pitch = gender === 'male' ? 0.88 : 1.08;
     }
   } else {
-    utterance.pitch = gender === 'male' ? 0.72 : 1.15;
+    utterance.pitch = gender === 'male' ? 0.90 : 1.08;
   }
 
   utterance.onstart = () => onStart?.();
