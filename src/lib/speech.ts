@@ -1,10 +1,11 @@
 export type VoiceGender = 'female' | 'male';
 
-export const VOICE_PERSONAS: Record<VoiceGender, { name: string; label: string; style: string }> = {
-  male: { name: 'Hiroyuki Sanada', label: 'Hiroyuki Sanada (Pria)', style: 'Bariton & berwibawa' },
-  female: { name: 'Minami Hamabe', label: 'Minami Hamabe (Wanita)', style: 'Jernih & natural' },
-};
+const WORKER_BASE_URL =
+  (import.meta.env.VITE_WORKER_API_URL as string | undefined) ||
+  'https://yudhistira-aws76.workers.dev';
 
+const audioCache = new Map<string, string>();
+let activeAudioEl: HTMLAudioElement | null = null;
 let cachedVoices: SpeechSynthesisVoice[] = [];
 
 function loadVoices(): SpeechSynthesisVoice[] {
@@ -21,17 +22,13 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   };
 }
 
-export function speakJapanese(
+function speakWithWebSpeech(
   text: string,
-  options: {
-    gender?: VoiceGender;
-    rate?: number;
-    onStart?: () => void;
-    onEnd?: () => void;
-  } = {}
+  gender: VoiceGender,
+  rate?: number,
+  onStart?: () => void,
+  onEnd?: () => void
 ): void {
-  const { gender = 'female', rate, onStart, onEnd } = options;
-
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     onStart?.();
     setTimeout(() => onEnd?.(), 600);
@@ -41,8 +38,7 @@ export function speakJapanese(
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'ja-JP';
-  // Hiroyuki Sanada persona: measured, authoritative cadence; Minami Hamabe persona: crisp, natural cadence
-  utterance.rate = rate ?? (gender === 'male' ? 0.90 : 0.96);
+  utterance.rate = rate ?? (gender === 'male' ? 0.92 : 0.96);
 
   const voices = loadVoices();
   const jpVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
@@ -58,13 +54,13 @@ export function speakJapanese(
 
     if (matched) {
       utterance.voice = matched;
-      utterance.pitch = gender === 'male' ? 0.85 : 1.08;
+      utterance.pitch = gender === 'male' ? 0.88 : 1.06;
     } else {
       utterance.voice = jpVoices[0];
-      utterance.pitch = gender === 'male' ? 0.68 : 1.16;
+      utterance.pitch = gender === 'male' ? 0.72 : 1.15;
     }
   } else {
-    utterance.pitch = gender === 'male' ? 0.68 : 1.16;
+    utterance.pitch = gender === 'male' ? 0.72 : 1.15;
   }
 
   utterance.onstart = () => onStart?.();
@@ -74,10 +70,81 @@ export function speakJapanese(
   window.speechSynthesis.speak(utterance);
 }
 
+export async function speakJapanese(
+  text: string,
+  options: {
+    gender?: VoiceGender;
+    rate?: number;
+    onStart?: () => void;
+    onEnd?: () => void;
+  } = {}
+): Promise<void> {
+  const { gender = 'female', rate, onStart, onEnd } = options;
+  const cleanText = text.trim();
+  if (!cleanText) return;
+
+  // Stop any currently playing audio
+  if (activeAudioEl) {
+    activeAudioEl.pause();
+    activeAudioEl = null;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+
+  const cacheKey = `${gender}:${cleanText}`;
+  const playBlobUrl = (blobUrl: string) => {
+    const audio = new Audio(blobUrl);
+    if (rate) audio.playbackRate = rate;
+    activeAudioEl = audio;
+    audio.onplay = () => onStart?.();
+    audio.onended = () => {
+      activeAudioEl = null;
+      onEnd?.();
+    };
+    audio.onerror = () => {
+      activeAudioEl = null;
+      speakWithWebSpeech(cleanText, gender, rate, onStart, onEnd);
+    };
+    audio.play().catch(() => {
+      speakWithWebSpeech(cleanText, gender, rate, onStart, onEnd);
+    });
+  };
+
+  const cachedUrl = audioCache.get(cacheKey);
+  if (cachedUrl) {
+    playBlobUrl(cachedUrl);
+    return;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(`${WORKER_BASE_URL}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: cleanText, gender }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    if (!res.ok) throw new Error('TTS unavailable');
+    const blob = await res.blob();
+    if (!blob || blob.size === 0) throw new Error('Empty audio');
+    const blobUrl = URL.createObjectURL(blob);
+    audioCache.set(cacheKey, blobUrl);
+    playBlobUrl(blobUrl);
+  } catch {
+    speakWithWebSpeech(cleanText, gender, rate, onStart, onEnd);
+  }
+}
+
 export function playFeedbackTone(type: 'correct' | 'wrong' | 'stamp'): void {
   if (typeof window === 'undefined') return;
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const osc = ctx.createOscillator();
@@ -88,9 +155,9 @@ export function playFeedbackTone(type: 'correct' | 'wrong' | 'stamp'): void {
     const now = ctx.currentTime;
     if (type === 'correct') {
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(523.25, now); // C5
-      osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
-      osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.08);
+      osc.frequency.setValueAtTime(783.99, now + 0.16);
       gain.gain.setValueAtTime(0.14, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
       osc.start(now);

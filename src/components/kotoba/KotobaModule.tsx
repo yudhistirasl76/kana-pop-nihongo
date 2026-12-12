@@ -137,7 +137,7 @@ export const KotobaModule: React.FC = () => {
                   className="pop-btn rounded-xl bg-[#D93829] text-white px-3.5 py-2 text-xs font-bold flex items-center gap-1.5 min-h-[42px]"
                 >
                   <Volume2 className="w-4 h-4" aria-hidden="true" />
-                  <span>Dengar ({voiceGender === 'female' ? 'Minami Hamabe' : 'Hiroyuki Sanada'})</span>
+                  <span>Dengar ({voiceGender === 'female' ? 'Wanita' : 'Pria'})</span>
                 </button>
                 <button
                   type="button"

@@ -1,5 +1,8 @@
 export interface Env {
   GEMINI_API_KEY: string;
+  ELEVENLABS_API_KEY?: string;
+  ELEVENLABS_VOICE_ID_MALE?: string;
+  ELEVENLABS_VOICE_ID_FEMALE?: string;
   ALLOWED_ORIGIN?: string;
 }
 
@@ -62,6 +65,60 @@ export default {
 
     if (request.method !== 'POST') {
       return Response.json({ error: 'Method not allowed' }, { status: 405, headers });
+    }
+
+    if (url.pathname === '/api/tts') {
+      if (!env.ELEVENLABS_API_KEY) {
+        return Response.json({ error: 'ELEVENLABS_API_KEY is not configured' }, { status: 501, headers });
+      }
+      try {
+        const { text, gender } = (await request.json()) as { text?: string; gender?: 'male' | 'female' };
+        if (!text || !text.trim()) {
+          return Response.json({ error: 'Text is required' }, { status: 400, headers });
+        }
+
+        // Default ElevenLabs multilingual voices if custom IDs are not set in secrets
+        const voiceId =
+          gender === 'male'
+            ? env.ELEVENLABS_VOICE_ID_MALE || 'pNInz6obpgDQGcFmaJgB'
+            : env.ELEVENLABS_VOICE_ID_FEMALE || 'EXAVITQu4vr4xnSDxMaL';
+
+        const ttsRes = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+          method: 'POST',
+          headers: {
+            'xi-api-key': env.ELEVENLABS_API_KEY,
+            'Content-Type': 'application/json',
+            Accept: 'audio/mpeg',
+          },
+          body: JSON.stringify({
+            text: text.trim(),
+            model_id: 'eleven_multilingual_v2',
+            voice_settings: {
+              stability: 0.55,
+              similarity_boost: 0.78,
+              style: 0.25,
+              use_speaker_boost: true,
+            },
+          }),
+        });
+
+        if (!ttsRes.ok) {
+          const errText = await ttsRes.text();
+          return Response.json({ error: `ElevenLabs error (${ttsRes.status}): ${errText}` }, { status: ttsRes.status, headers });
+        }
+
+        return new Response(ttsRes.body, {
+          status: 200,
+          headers: {
+            ...headers,
+            'Content-Type': 'audio/mpeg',
+            'Cache-Control': 'public, max-age=86400',
+          },
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'TTS error';
+        return Response.json({ error: message }, { status: 500, headers });
+      }
     }
 
     if (!env.GEMINI_API_KEY) {
