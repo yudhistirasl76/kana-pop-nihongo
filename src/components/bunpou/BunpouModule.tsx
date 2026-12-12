@@ -19,8 +19,16 @@ const FORM_LABELS: Record<ConjugationKey, string> = {
 };
 
 export const BunpouModule: React.FC = () => {
-  const { voiceGender, addXp, openPitchModal } = useApp();
+  const { targetLevel, voiceGender, addXp, openPitchModal } = useApp();
   const [subTab, setSubTab] = useState<'patterns' | 'particles' | 'verbs'>('patterns');
+  const [onlyMyLevel, setOnlyMyLevel] = useState(true);
+
+  const visiblePatterns = React.useMemo(() => {
+    if (!onlyMyLevel) return GRAMMAR_PATTERNS;
+    const target = targetLevel === 'KANA' ? 'N5' : targetLevel;
+    const matched = GRAMMAR_PATTERNS.filter((p) => p.level === target);
+    return matched.length > 0 ? matched : GRAMMAR_PATTERNS;
+  }, [onlyMyLevel, targetLevel]);
 
   // Particle Lab state
   const [particleIdx, setParticleIdx] = useState(0);
@@ -87,8 +95,23 @@ export const BunpouModule: React.FC = () => {
 
       {/* TAB 1: 15 CORE GRAMMAR PATTERNS */}
       {subTab === 'patterns' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {GRAMMAR_PATTERNS.map((pat) => (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-[var(--ink-muted)]">
+              Menampilkan {visiblePatterns.length} pola kalimat ({onlyMyLevel ? `Level ${targetLevel}` : 'Semua Level'})
+            </span>
+            <button
+              type="button"
+              onClick={() => setOnlyMyLevel((v) => !v)}
+              className={`pop-btn rounded-xl px-3.5 py-1.5 text-xs font-extrabold min-h-[38px] ${
+                onlyMyLevel ? 'bg-[#1E3A5F] text-white' : 'bg-[var(--bg-card)]'
+              }`}
+            >
+              {onlyMyLevel ? `Fokus Level: ${targetLevel}` : 'Tampilkan Semua Level'}
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {visiblePatterns.map((pat) => (
             <div key={pat.id} className="pop-card rounded-2xl p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="px-2 py-0.5 rounded bg-[#1E3A5F] text-white text-[11px] font-black">
@@ -116,6 +139,7 @@ export const BunpouModule: React.FC = () => {
               </div>
             </div>
           ))}
+          </div>
         </div>
       )}
 

@@ -3,7 +3,7 @@ import { type VoiceGender } from '../lib/speech';
 
 export type TargetLevel = 'KANA' | 'N5' | 'N4' | 'JFT-A2';
 export type DailyGoalMinutes = 30 | 45;
-export type ActiveTab = 'dashboard' | 'kana' | 'kotoba' | 'bunpou' | 'skills' | 'exam';
+export type ActiveTab = 'dashboard' | 'kana' | 'kotoba' | 'bunpou' | 'skills' | 'exam' | 'battle';
 
 export interface SrsRecord {
   cardId: string;
@@ -51,6 +51,22 @@ interface AppState {
   pitchModalTarget: PitchTarget | null;
 }
 
+interface AppContextValue extends AppState {
+  setOnboarding: (name: string, level: TargetLevel, goal: DailyGoalMinutes, startTab?: ActiveTab) => void;
+  setTargetLevel: (level: TargetLevel) => void;
+  setActiveTab: (tab: ActiveTab) => void;
+  toggleTheme: () => void;
+  setVoiceGender: (gender: VoiceGender) => void;
+  markKanaMastered: (char: string) => void;
+  rateSrsCard: (cardId: string, rating: 'lupa' | 'sulit' | 'lumayan' | 'mudah') => void;
+  logGrammarAttempt: (log: Omit<GrammarErrorLog, 'id' | 'createdAt'>) => void;
+  recordExamResult: (examId: string, score: number, maxScore: number, passed: boolean) => void;
+  addXp: (amount: number) => void;
+  openPitchModal: (target: PitchTarget) => void;
+  closePitchModal: () => void;
+  resetOnboarding: () => void;
+}
+
 const DEFAULT_STATE: AppState = {
   onboardingDone: false,
   displayName: 'Pelajar Nihongo',
@@ -68,21 +84,6 @@ const DEFAULT_STATE: AppState = {
   completedExams: [],
   pitchModalTarget: null,
 };
-
-interface AppContextValue extends AppState {
-  setOnboarding: (name: string, level: TargetLevel, goal: DailyGoalMinutes) => void;
-  setActiveTab: (tab: ActiveTab) => void;
-  toggleTheme: () => void;
-  setVoiceGender: (gender: VoiceGender) => void;
-  markKanaMastered: (char: string) => void;
-  rateSrsCard: (cardId: string, rating: 'lupa' | 'sulit' | 'lumayan' | 'mudah') => void;
-  logGrammarAttempt: (log: Omit<GrammarErrorLog, 'id' | 'createdAt'>) => void;
-  recordExamResult: (examId: string, score: number, maxScore: number, passed: boolean) => void;
-  addXp: (amount: number) => void;
-  openPitchModal: (target: PitchTarget) => void;
-  closePitchModal: () => void;
-  resetOnboarding: () => void;
-}
 
 const AppContext = createContext<AppContextValue | null>(null);
 
@@ -116,14 +117,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [state]);
 
-  const setOnboarding = (displayName: string, targetLevel: TargetLevel, dailyGoalMinutes: DailyGoalMinutes) => {
+  const setOnboarding = (
+    displayName: string,
+    targetLevel: TargetLevel,
+    dailyGoalMinutes: DailyGoalMinutes,
+    startTab: ActiveTab = 'dashboard'
+  ) => {
     setState((prev) => ({
       ...prev,
       onboardingDone: true,
       displayName: displayName.trim() || 'Pelajar Nihongo',
       targetLevel,
       dailyGoalMinutes,
+      activeTab: startTab,
     }));
+  };
+
+  const setTargetLevel = (targetLevel: TargetLevel) => {
+    setState((prev) => ({ ...prev, targetLevel }));
   };
 
   const resetOnboarding = () => {
@@ -244,6 +255,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         ...state,
         setOnboarding,
+        setTargetLevel,
         setActiveTab,
         toggleTheme,
         setVoiceGender,

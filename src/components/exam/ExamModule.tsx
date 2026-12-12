@@ -8,12 +8,14 @@ import { DarumaStreakMascot } from '../mascots/JapaneseMascots';
 type ExamId = 'JLPT_N5' | 'JLPT_N4' | 'JFT_BASIC_A2';
 
 export const ExamModule: React.FC = () => {
-  const { voiceGender, recordExamResult, completedExams } = useApp();
-  const [selectedExamId, setSelectedExamId] = useState<ExamId>('JFT_BASIC_A2');
+  const { targetLevel, voiceGender, recordExamResult, completedExams } = useApp();
+  const initialExam: ExamId =
+    targetLevel === 'JFT-A2' ? 'JFT_BASIC_A2' : targetLevel === 'N4' ? 'JLPT_N4' : 'JLPT_N5';
+  const [selectedExamId, setSelectedExamId] = useState<ExamId>(initialExam);
   const [started, setStarted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [secondsLeft, setSecondsLeft] = useState(EXAM_PACKAGES.JFT_BASIC_A2.durationMinutes * 60);
+  const [secondsLeft, setSecondsLeft] = useState(EXAM_PACKAGES[initialExam].durationMinutes * 60);
 
   const pkg = EXAM_PACKAGES[selectedExamId];
 

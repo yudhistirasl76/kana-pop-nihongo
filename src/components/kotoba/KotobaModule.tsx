@@ -16,15 +16,21 @@ const CATEGORIES: Array<'Semua' | KotobaItem['category']> = [
 ];
 
 export const KotobaModule: React.FC = () => {
-  const { voiceGender, srsRecords, rateSrsCard, openPitchModal } = useApp();
+  const { targetLevel, voiceGender, srsRecords, rateSrsCard, openPitchModal } = useApp();
+  const [onlyMyLevel, setOnlyMyLevel] = useState(true);
   const [category, setCategory] = useState<'Semua' | KotobaItem['category']>('Semua');
   const [showRomaji, setShowRomaji] = useState(true);
   const [cardIndex, setCardIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
   const filtered = useMemo(() => {
-    return category === 'Semua' ? KOTOBA_LIST : KOTOBA_LIST.filter((k) => k.category === category);
-  }, [category]);
+    const byLevel = onlyMyLevel
+      ? KOTOBA_LIST.filter((k) => (targetLevel === 'KANA' ? k.level === 'N5' : k.level === targetLevel))
+      : KOTOBA_LIST;
+    const base = byLevel.length > 0 ? byLevel : KOTOBA_LIST;
+    const byCat = category === 'Semua' ? base : base.filter((k) => k.category === category);
+    return byCat.length > 0 ? byCat : base;
+  }, [onlyMyLevel, targetLevel, category]);
 
   const currentCard = filtered[cardIndex % filtered.length] || KOTOBA_LIST[0];
   const record = srsRecords[currentCard.id];
@@ -46,14 +52,29 @@ export const KotobaModule: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowRomaji((v) => !v)}
-          className="pop-btn rounded-xl bg-[var(--bg-card)] px-3.5 py-2 text-xs font-bold flex items-center gap-1.5 min-h-[40px] self-start"
-        >
-          {showRomaji ? <Eye className="w-4 h-4" aria-hidden="true" /> : <EyeOff className="w-4 h-4" aria-hidden="true" />}
-          <span>Romaji: {showRomaji ? 'Aktif' : 'Sembunyi'}</span>
-        </button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => {
+              setOnlyMyLevel((v) => !v);
+              setCardIndex(0);
+              setFlipped(false);
+            }}
+            className={`pop-btn rounded-xl px-3.5 py-2 text-xs font-extrabold min-h-[40px] ${
+              onlyMyLevel ? 'bg-[#1E3A5F] text-white' : 'bg-[var(--bg-card)]'
+            }`}
+          >
+            {onlyMyLevel ? `Fokus Level: ${targetLevel}` : 'Semua Level'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowRomaji((v) => !v)}
+            className="pop-btn rounded-xl bg-[var(--bg-card)] px-3.5 py-2 text-xs font-bold flex items-center gap-1.5 min-h-[40px]"
+          >
+            {showRomaji ? <Eye className="w-4 h-4" aria-hidden="true" /> : <EyeOff className="w-4 h-4" aria-hidden="true" />}
+            <span>Romaji: {showRomaji ? 'Aktif' : 'Sembunyi'}</span>
+          </button>
+        </div>
       </div>
 
       {/* CATEGORY FILTER */}

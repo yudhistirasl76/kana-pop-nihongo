@@ -15,7 +15,8 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { type ActiveTab, useApp } from '../../context/AppContext';
+import { type ActiveTab, type TargetLevel, useApp } from '../../context/AppContext';
+import { KaijuMiniIcon, NekoMiniIcon } from '../mascots/JapaneseMascots';
 
 interface NavItem {
   id: ActiveTab;
@@ -31,6 +32,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'bunpou', label: 'Bunpou & Kata Kerja', shortLabel: 'Bunpou', icon: Languages },
   { id: 'skills', label: '4 Keterampilan', shortLabel: 'Latihan', icon: BookOpen },
   { id: 'exam', label: 'Simulasi Ujian', shortLabel: 'Ujian', icon: ClipboardCheck },
+  { id: 'battle', label: 'Kaiju Boss Battle', shortLabel: 'Battle', icon: KaijuMiniIcon },
 ];
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -42,6 +44,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     voiceGender,
     setVoiceGender,
     targetLevel,
+    setTargetLevel,
     streakDays,
     totalXp,
     openPitchModal,
@@ -72,9 +75,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <div className="p-4 flex items-center justify-between gap-2">
           {!sidebarCollapsed && (
             <div className="flex items-center gap-2">
-              <span className="w-9 h-9 rounded-lg bg-[#D93829] text-white font-ukiyoe font-black text-lg flex items-center justify-center border-2 border-[#18181B] shadow-[2px_2px_0px_#18181B]">
-                仮
-              </span>
+              <NekoMiniIcon className="w-10 h-10 shrink-0" />
               <div>
                 <div className="font-extrabold text-sm tracking-tight leading-none">KANA-POP!</div>
                 <div className="text-[11px] font-mono-code text-[var(--ink-muted)]">Nihongo {targetLevel}</div>
@@ -129,7 +130,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               onClick={resetOnboarding}
               className="w-full text-xs font-semibold text-[var(--ink-muted)] hover:underline py-1.5"
             >
-              Ubah Target & Goal Harian
+              Ganti Maskot &amp; Level
             </button>
           )}
         </div>
@@ -140,17 +141,24 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         {/* TOP HEADER BAR (All breakpoints) */}
         <header className="sticky top-0 z-30 bg-[var(--bg-card)]/95 backdrop-blur-sm px-4 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 lg:hidden">
-            <span className="w-8 h-8 rounded-lg bg-[#D93829] text-white font-ukiyoe font-black flex items-center justify-center border-2 border-[#18181B]">
-              仮
-            </span>
+            <NekoMiniIcon className="w-8 h-8 shrink-0" />
             <span className="font-extrabold text-sm tracking-tight">KANA-POP!</span>
           </div>
 
-          <div className="hidden lg:flex items-center gap-2">
+          <div className="hidden lg:flex items-center gap-2.5">
             <span className="hanko-stamp px-2 py-0.5 text-xs rounded">合格</span>
-            <span className="text-sm font-bold text-[var(--ink-muted)]">
-              Kurikulum Terstruktur: JLPT N5, N4 &amp; JFT-Basic A2
-            </span>
+            <span className="text-xs font-bold text-[var(--ink-muted)]">Level Aktif:</span>
+            <select
+              aria-label="Pilih Level Belajar"
+              value={targetLevel}
+              onChange={(e) => setTargetLevel(e.target.value as TargetLevel)}
+              className="px-2.5 py-1 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] text-xs font-black"
+            >
+              <option value="KANA">Nol / Kana Dasar</option>
+              <option value="N5">JLPT N5</option>
+              <option value="N4">JLPT N4</option>
+              <option value="JFT-A2">JFT-Basic A2</option>
+            </select>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap justify-end">

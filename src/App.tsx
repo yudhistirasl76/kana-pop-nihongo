@@ -9,6 +9,7 @@ import { BunpouModule } from './components/bunpou/BunpouModule';
 import { SkillsModule } from './components/skills/SkillsModule';
 import { ExamModule } from './components/exam/ExamModule';
 import { PitchAnalyzerModal } from './components/ai/PitchAnalyzerModal';
+import { KaijuBattleModule } from './components/battle/KaijuBattleModule';
 
 const MainRouter: React.FC = () => {
   const { onboardingDone, activeTab } = useApp();
@@ -26,6 +27,7 @@ const MainRouter: React.FC = () => {
         {activeTab === 'bunpou' && <BunpouModule />}
         {activeTab === 'skills' && <SkillsModule />}
         {activeTab === 'exam' && <ExamModule />}
+        {activeTab === 'battle' && <KaijuBattleModule />}
       </AppShell>
       <PitchAnalyzerModal />
     </>

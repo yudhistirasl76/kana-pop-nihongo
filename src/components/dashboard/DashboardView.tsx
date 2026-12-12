@@ -96,8 +96,20 @@ export const DashboardView: React.FC = () => {
   const estimatedVocab = masteredKotobaCount * 12 + masteredKana.length * 3;
   const resumeProgressPct = Math.min(100, Math.round((masteredKana.length / 46) * 100));
 
-  const currentKotoba = KOTOBA_LIST[kotobaIndex % KOTOBA_LIST.length];
-  const focusPattern = GRAMMAR_PATTERNS[0];
+  const levelKotoba = useMemo(() => {
+    if (targetLevel === 'KANA') return KOTOBA_LIST.filter((k) => k.level === 'N5');
+    const matched = KOTOBA_LIST.filter((k) => k.level === targetLevel);
+    return matched.length > 0 ? matched : KOTOBA_LIST;
+  }, [targetLevel]);
+
+  const levelPatterns = useMemo(() => {
+    if (targetLevel === 'KANA') return GRAMMAR_PATTERNS.filter((p) => p.level === 'N5');
+    const matched = GRAMMAR_PATTERNS.filter((p) => p.level === targetLevel);
+    return matched.length > 0 ? matched : GRAMMAR_PATTERNS;
+  }, [targetLevel]);
+
+  const currentKotoba = levelKotoba[kotobaIndex % levelKotoba.length];
+  const focusPattern = levelPatterns[0];
 
   const handleCheckSentence = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,6 +166,13 @@ export const DashboardView: React.FC = () => {
                   className="pop-btn rounded-xl bg-white text-[#18181B] font-bold text-sm px-4 py-2.5 min-h-[44px]"
                 >
                   Buka Flashcard SRS
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('battle')}
+                  className="pop-btn rounded-xl bg-[#D93829] text-white font-extrabold text-sm px-4 py-2.5 min-h-[44px]"
+                >
+                  Tantang Kaiju Boss
                 </button>
               </div>
             </div>
