@@ -67,7 +67,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     <div className="min-h-screen flex flex-col lg:flex-row bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors duration-200">
       {/* DESKTOP SIDEBAR (>1024px) */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 bg-[var(--bg-card)] transition-all duration-200 ${
+        className={`hidden lg:flex flex-col shrink-0 bg-[var(--bg-canvas)] transition-all duration-200 ${
           sidebarCollapsed ? 'w-20' : 'w-64'
         }`}
         aria-label="Navigasi Utama Desktop"
@@ -139,7 +139,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* MAIN CONTENT COLUMN */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* TOP HEADER BAR (All breakpoints) */}
-        <header className="sticky top-0 z-30 bg-[var(--bg-card)]/95 backdrop-blur-sm px-4 py-2.5 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-30 bg-[var(--bg-canvas)] px-4 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 lg:hidden">
             <NekoMiniIcon className="w-8 h-8 shrink-0" />
             <span className="font-extrabold text-sm tracking-tight">KANA-POP!</span>

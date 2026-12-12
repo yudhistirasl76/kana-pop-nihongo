@@ -64,14 +64,14 @@ export const ExamModule: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="pop-card rounded-3xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#D93829] text-white">
+      <div className="pop-card rounded-3xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="bg-[#F6EFE2] rounded-2xl p-1.5 border-2 border-[#18181B]">
+          <div className="bg-[var(--bg-canvas)] rounded-2xl p-1.5 border-2 border-[#18181B]">
             <DarumaStreakMascot className="w-16 h-16" />
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black">Simulasi Tes Berpenilaian</h1>
-            <p className="text-xs sm:text-sm text-white/90">
+            <p className="text-xs sm:text-sm text-[var(--ink-muted)]">
               JLPT N5, JLPT N4, &amp; JFT-Basic A2 (Skala 0-250, lulus &ge; 200) lengkap dengan pembahasan.
             </p>
           </div>

@@ -62,7 +62,7 @@ export const BunpouModule: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* HEADER + SKATE GEISHA MASCOT */}
-      <div className="pop-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#F2B705]/20">
+      <div className="pop-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <SkateGeishaMascot className="w-16 h-16 sm:w-20 sm:h-20 shrink-0" />
           <div>

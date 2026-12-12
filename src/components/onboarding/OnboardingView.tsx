@@ -53,9 +53,9 @@ export const OnboardingView: React.FC = () => {
         </div>
 
         {/* BODY: NAME & LEVEL STRIP + 2 MASCOT CARDS */}
-        <div className="p-4 sm:p-6 space-y-5 halftone-dots">
+        <div className="p-4 sm:p-6 space-y-5 bg-[var(--bg-canvas)]">
           {/* Compact Name & Level Input Bar */}
-          <div className="rounded-2xl border-2 border-[#18181B] bg-[#FFFDF8] dark:bg-[#252830] p-3 sm:p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shadow-[3px_3px_0px_#18181B]">
+          <div className="rounded-2xl border-2 border-[#18181B] bg-[var(--bg-card)] p-3 sm:p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shadow-[3px_3px_0px_#18181B]">
             <div className="flex items-center gap-2 flex-1">
               <label htmlFor="learner-name" className="text-xs font-black uppercase whitespace-nowrap">
                 Nama:
@@ -66,7 +66,7 @@ export const OnboardingView: React.FC = () => {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Masukkan namamu (misal: Budi)..."
-                className="w-full px-3 py-2 rounded-xl border-2 border-[#18181B] bg-[#F6EFE2] dark:bg-[#121316] text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#F2B705]"
+                className="w-full px-3 py-2 rounded-xl border-2 border-[#18181B] bg-[var(--bg-canvas)] text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#F2B705]"
               />
             </div>
 
@@ -79,7 +79,7 @@ export const OnboardingView: React.FC = () => {
                   className={`px-2.5 py-1.5 rounded-xl border-2 border-[#18181B] text-[11px] font-black transition-all min-h-[36px] ${
                     level === lv.id
                       ? 'bg-[#1E3A5F] text-white shadow-[2px_2px_0px_#18181B]'
-                      : 'bg-[#F6EFE2] dark:bg-[#1C1E24]'
+                      : 'bg-[var(--bg-canvas)]'
                   }`}
                 >
                   {lv.label}
@@ -99,7 +99,7 @@ export const OnboardingView: React.FC = () => {
           {/* TWO SIDE-BY-SIDE MASCOT CARDS */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* LEFT CARD: NEKO SAMURAI TUTOR */}
-            <div className="relative rounded-3xl border-[3px] border-[#18181B] bg-[#F6EFE2] dark:bg-[#252830] p-5 flex flex-col items-center text-center shadow-[6px_6px_0px_#18181B]">
+            <div className="relative rounded-3xl border-[3px] border-[#18181B] bg-[var(--bg-card)] p-5 flex flex-col items-center text-center shadow-[6px_6px_0px_#18181B]">
               <div className="w-full flex items-center justify-between mb-2">
                 <span className="w-8" />
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#F2B705] text-[#18181B] border-2 border-[#18181B] text-xs font-black">

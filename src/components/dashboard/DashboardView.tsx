@@ -135,21 +135,21 @@ export const DashboardView: React.FC = () => {
     <div className="space-y-6">
       {/* HERO RESUME CARD + MASCOT */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div className="xl:col-span-8 pop-card rounded-3xl p-5 sm:p-6 bg-[#1E3A5F] text-white relative overflow-hidden">
+        <div className="xl:col-span-8 pop-card rounded-3xl p-5 sm:p-6 relative overflow-hidden">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-5">
             <div className="space-y-3 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="px-2.5 py-0.5 rounded-md bg-[#F2B705] text-[#18181B] text-xs font-black border border-[#18181B]">
                   TARGET: {targetLevel}
                 </span>
-                <span className="text-xs font-mono-code text-white/80">
+                <span className="text-xs font-mono-code text-[var(--ink-muted)]">
                   Ritme Harian {dailyGoalMinutes} Menit
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 Okaeri, {displayName}!
               </h1>
-              <p className="text-sm text-white/85 max-w-xl">
+              <p className="text-sm text-[var(--ink-muted)] max-w-xl">
                 Lanjutkan bab terakhir Anda. Selesaikan 3 fase ritme harian untuk menjaga win streak {streakDays} hari.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">

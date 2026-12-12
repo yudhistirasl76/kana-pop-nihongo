@@ -97,12 +97,12 @@ export const SkillsModule: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* HEADER + TAKOYAKI OCTOPUS MASCOT */}
-      <div className="pop-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#1E3A5F] text-white">
+      <div className="pop-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <TakoyakiOctopusMascot className="w-16 h-16 sm:w-20 sm:h-20 shrink-0" />
           <div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight">Modul 4 Keterampilan Ujian</h1>
-            <p className="text-xs sm:text-sm text-white/85">
+            <p className="text-xs sm:text-sm text-[var(--ink-muted)]">
               Choukai (Mendengarkan), Kaiwa (Roleplay AI), dan Dokkai (Membaca gaya Tadoku &amp; JFT-A2).
             </p>
           </div>
