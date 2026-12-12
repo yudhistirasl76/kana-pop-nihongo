@@ -5,6 +5,7 @@ import { CHOUKAI_EXERCISES, DOKKAI_STORIES, type DokkaiToken, KAIWA_SCENARIOS } 
 import { sendKaiwaRoleplayWithAI } from '../../lib/aiClient';
 import { playFeedbackTone, speakJapanese } from '../../lib/speech';
 import { TakoyakiOctopusMascot } from '../mascots/JapaneseMascots';
+import { JapanesePhraseBlock } from '../common/JapanesePhraseBlock';
 
 interface ChatBubble {
   id: string;
@@ -17,7 +18,7 @@ interface ChatBubble {
 }
 
 export const SkillsModule: React.FC = () => {
-  const { voiceGender, addXp } = useApp();
+  const { voiceGender, addXp, openPitchModal } = useApp();
   const [skillTab, setSkillTab] = useState<'choukai' | 'kaiwa' | 'dokkai'>('choukai');
 
   // CHOUKAI state
@@ -285,14 +286,32 @@ export const SkillsModule: React.FC = () => {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-jp font-bold">{m.jp}</span>
-                      <button
-                        type="button"
-                        onClick={() => speakJapanese(m.jp, { gender: voiceGender })}
-                        className="p-1.5 rounded-lg bg-black/15 shrink-0"
-                        aria-label="Putar pesan suara"
-                      >
-                        <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => speakJapanese(m.jp, { gender: voiceGender })}
+                          className="p-1.5 rounded-lg bg-black/15"
+                          aria-label="Putar pesan suara"
+                        >
+                          <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openPitchModal({
+                              text: m.jp,
+                              reading: m.jp,
+                              romaji: m.romaji || m.jp,
+                              pitchType: 'Heiban',
+                              pitchCurve: [0.35, 0.8, 0.8, 0.45, 0.3],
+                            })
+                          }
+                          className="p-1.5 rounded-lg bg-[#F2B705] text-[#18181B]"
+                          aria-label="Shadowing kalimat ini"
+                        >
+                          <Mic className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     {m.romaji && <div className="text-[11px] font-mono-code opacity-85">{m.romaji}</div>}
                     {m.idText && <div className="text-xs opacity-95">{m.idText}</div>}
@@ -424,18 +443,17 @@ export const SkillsModule: React.FC = () => {
               ))}
             </div>
 
-            {selectedToken && (
-              <div className="p-3.5 rounded-2xl border-2 border-[#18181B] bg-[#F2B705]/20 flex items-center justify-between gap-3">
-                <div>
-                  <span className="font-jp font-black text-base mr-2">{selectedToken.surface}</span>
-                  {selectedToken.reading && (
-                    <span className="text-xs font-jp text-[var(--ink-muted)] mr-2">({selectedToken.reading})</span>
-                  )}
-                  <span className="text-xs font-extrabold text-[#D93829]">{selectedToken.meaningId}</span>
+            {selectedToken && selectedToken.reading && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase text-[var(--ink-muted)]">
+                  Kamus Ketuk ({selectedToken.pos})
                 </div>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#1E3A5F] text-white">
-                  {selectedToken.pos}
-                </span>
+                <JapanesePhraseBlock
+                  japanese={selectedToken.surface}
+                  kana={selectedToken.reading}
+                  indonesian={selectedToken.meaningId}
+                  compact
+                />
               </div>
             )}
 

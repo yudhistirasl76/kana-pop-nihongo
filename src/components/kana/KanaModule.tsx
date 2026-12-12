@@ -3,6 +3,7 @@ import { Check, Eraser, Mic, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { HIRAGANA_LIST, KATAKANA_LIST, type KanaChar, SIMILAR_SOUND_PAIRS } from '../../data/kanaData';
 import { playFeedbackTone, speakJapanese } from '../../lib/speech';
+import { JapanesePhraseBlock } from '../common/JapanesePhraseBlock';
 
 export const KanaModule: React.FC = () => {
   const { voiceGender, masteredKana, markKanaMastered, openPitchModal, addXp } = useApp();
@@ -450,21 +451,16 @@ export const KanaModule: React.FC = () => {
             <div key={group.title} className="pop-card rounded-2xl p-5 space-y-3">
               <h3 className="font-extrabold text-base text-[#D93829]">{group.title}</h3>
               <p className="text-xs text-[var(--ink-muted)]">{group.desc}</p>
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="space-y-2.5 pt-1">
                 {group.pair.map((p) => (
-                  <button
+                  <JapanesePhraseBlock
                     key={p.jp}
-                    type="button"
-                    onClick={() => speakJapanese(p.jp, { gender: voiceGender })}
-                    className="pop-btn rounded-xl bg-[var(--bg-canvas)] p-3 text-left space-y-1"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-lg font-jp font-black">{p.jp}</span>
-                      <Volume2 className="w-4 h-4 text-[#D93829]" aria-hidden="true" />
-                    </div>
-                    <div className="text-xs font-mono-code font-bold">{p.romaji}</div>
-                    <div className="text-xs text-[var(--ink-muted)]">{p.meaning}</div>
-                  </button>
+                    japanese={p.jp}
+                    kana={p.jp}
+                    romaji={p.romaji}
+                    indonesian={p.meaning}
+                    compact
+                  />
                 ))}
               </div>
             </div>

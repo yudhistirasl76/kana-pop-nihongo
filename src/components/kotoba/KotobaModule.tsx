@@ -3,6 +3,7 @@ import { Eye, EyeOff, Mic, RotateCw, Volume2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { KOTOBA_LIST, type KotobaItem } from '../../data/kotobaData';
 import { playFeedbackTone, speakJapanese } from '../../lib/speech';
+import { JapanesePhraseBlock } from '../common/JapanesePhraseBlock';
 
 const CATEGORIES: Array<'Semua' | KotobaItem['category']> = [
   'Semua',
@@ -107,16 +108,19 @@ export const KotobaModule: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="py-6 space-y-4">
+              <div className="py-5 space-y-4">
                 <div>
                   <div className="text-xs font-bold uppercase text-[var(--ink-muted)]">Arti Bahasa Indonesia</div>
                   <div className="text-3xl font-black text-[#3B7A57] mt-1">{currentCard.meaningId}</div>
                 </div>
-                <div className="p-4 rounded-2xl border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] space-y-1">
-                  <div className="text-xs font-jp text-[var(--ink-muted)]">{currentCard.exampleReading}</div>
-                  <div className="text-base font-jp font-bold">{currentCard.exampleJp}</div>
-                  <div className="text-xs text-[var(--ink-muted)]">{currentCard.exampleId}</div>
-                </div>
+                <JapanesePhraseBlock
+                  japanese={currentCard.exampleJp}
+                  kana={currentCard.exampleReading}
+                  indonesian={currentCard.exampleId}
+                  pitchType={currentCard.pitchType}
+                  pitchCurve={currentCard.pitchCurve}
+                  compact
+                />
                 {currentCard.practicalTip && (
                   <div className="text-xs font-semibold text-[#1E3A5F] dark:text-[#F2B705]">
                     Tips Kerja: {currentCard.practicalTip}

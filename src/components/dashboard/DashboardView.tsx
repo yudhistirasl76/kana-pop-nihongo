@@ -6,15 +6,15 @@ import {
   Play,
   RotateCcw,
   Send,
-  Volume2,
   XCircle,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { KOTOBA_LIST } from '../../data/kotobaData';
 import { GRAMMAR_PATTERNS } from '../../data/bunpouData';
 import { checkGrammarWithAI, type GrammarCheckResult } from '../../lib/aiClient';
-import { playFeedbackTone, speakJapanese } from '../../lib/speech';
+import { playFeedbackTone } from '../../lib/speech';
 import { DarumaStreakMascot, NekoKaijuMascot, RamenRiderMascot } from '../mascots/JapaneseMascots';
+import { JapanesePhraseBlock } from '../common/JapanesePhraseBlock';
 
 const DAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
@@ -23,7 +23,6 @@ export const DashboardView: React.FC = () => {
     displayName,
     targetLevel,
     dailyGoalMinutes,
-    voiceGender,
     streakDays,
     totalXp,
     weeklyActivity,
@@ -273,57 +272,50 @@ export const DashboardView: React.FC = () => {
 
         {/* Phase Content */}
         {activePhase === 0 && (
-          <div className="p-4 sm:p-5 rounded-2xl border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="space-y-1">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
               <span className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-[#1E3A5F] text-white">
                 {currentKotoba.category} · {currentKotoba.level}
               </span>
-              <div className="flex items-baseline gap-3 pt-1">
-                <span className="text-3xl font-black font-jp">{currentKotoba.kanji}</span>
-                <span className="text-base font-jp text-[var(--ink-muted)]">({currentKotoba.reading})</span>
-              </div>
-              <div className="text-base font-extrabold text-[#D93829]">{currentKotoba.meaningId}</div>
-              <p className="text-xs text-[var(--ink-muted)] font-jp">{currentKotoba.exampleJp} ({currentKotoba.exampleId})</p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => speakJapanese(currentKotoba.exampleJp, { gender: voiceGender })}
-                className="pop-btn rounded-xl bg-[#D93829] text-white px-4 py-2.5 text-sm font-bold flex items-center gap-2 min-h-[44px]"
-              >
-                <Volume2 className="w-4 h-4" aria-hidden="true" />
-                <span>Ucapkan Keras</span>
-              </button>
               <button
                 type="button"
                 onClick={() => setKotobaIndex((i) => i + 1)}
-                className="pop-btn rounded-xl bg-[var(--bg-card)] px-4 py-2.5 text-sm font-bold min-h-[44px]"
+                className="pop-btn rounded-xl bg-[var(--bg-card)] px-3.5 py-1.5 text-xs font-bold min-h-[38px]"
               >
                 Kata Berikutnya
               </button>
             </div>
+            <JapanesePhraseBlock
+              japanese={currentKotoba.kanji}
+              kana={currentKotoba.reading}
+              romaji={currentKotoba.romaji}
+              indonesian={currentKotoba.meaningId}
+              pitchType={currentKotoba.pitchType}
+              pitchCurve={currentKotoba.pitchCurve}
+            />
+            <JapanesePhraseBlock
+              japanese={currentKotoba.exampleJp}
+              kana={currentKotoba.exampleReading}
+              indonesian={currentKotoba.exampleId}
+              compact
+            />
           </div>
         )}
 
         {activePhase === 1 && (
           <div className="p-4 sm:p-5 rounded-2xl border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <div className="text-xs font-extrabold text-[#3B7A57]">
-                  Workspace "Buat 3-5 Kalimat Sendiri" ({phase2SentencesDone}/5 selesai)
-                </div>
-                <div className="font-extrabold text-base mt-0.5">{focusPattern.title}</div>
-                <div className="text-xs font-jp text-[var(--ink-muted)]">Contoh: {focusPattern.examples[0].jp} ({focusPattern.examples[0].id})</div>
+            <div>
+              <div className="text-xs font-extrabold text-[#3B7A57]">
+                Workspace "Buat 3-5 Kalimat Sendiri" ({phase2SentencesDone}/5 selesai)
               </div>
-              <button
-                type="button"
-                onClick={() => speakJapanese(focusPattern.examples[0].jp, { gender: voiceGender })}
-                className="pop-btn rounded-xl bg-[var(--bg-card)] px-3 py-2 text-xs font-bold flex items-center gap-1.5 min-h-[40px] self-start"
-              >
-                <Volume2 className="w-4 h-4" aria-hidden="true" />
-                <span>Dengar Contoh</span>
-              </button>
+              <div className="font-extrabold text-base mt-0.5">{focusPattern.title}</div>
             </div>
+            <JapanesePhraseBlock
+              japanese={focusPattern.examples[0].jp}
+              kana={focusPattern.examples[0].reading}
+              indonesian={focusPattern.examples[0].id}
+              compact
+            />
 
             <form onSubmit={handleCheckSentence} className="flex flex-col sm:flex-row gap-2.5">
               <label htmlFor="phase2-sentence" className="sr-only">Tulis kalimat Bahasa Jepang</label>

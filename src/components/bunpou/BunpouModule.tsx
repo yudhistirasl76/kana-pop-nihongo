@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Volume2, XCircle } from 'lucide-react';
+import { CheckCircle2, Mic, Volume2, XCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { GRAMMAR_PATTERNS, PARTICLE_EXERCISES, VERB_CONJUGATION_LIST } from '../../data/bunpouData';
 import { playFeedbackTone, speakJapanese } from '../../lib/speech';
 import { SkateGeishaMascot } from '../mascots/JapaneseMascots';
+import { JapanesePhraseBlock } from '../common/JapanesePhraseBlock';
 
 type ConjugationKey = 'jisho' | 'masu' | 'nai' | 'te' | 'ta' | 'kanou' | 'ikou';
 
@@ -18,7 +19,7 @@ const FORM_LABELS: Record<ConjugationKey, string> = {
 };
 
 export const BunpouModule: React.FC = () => {
-  const { voiceGender, addXp } = useApp();
+  const { voiceGender, addXp, openPitchModal } = useApp();
   const [subTab, setSubTab] = useState<'patterns' | 'particles' | 'verbs'>('patterns');
 
   // Particle Lab state
@@ -102,25 +103,15 @@ export const BunpouModule: React.FC = () => {
               <p className="text-xs text-[var(--ink-muted)]">{pat.explanationId}</p>
               <div className="text-xs font-semibold text-[#D93829]">Tips Kerja: {pat.workTip}</div>
 
-              <div className="space-y-2 pt-1">
+              <div className="space-y-2.5 pt-1">
                 {pat.examples.map((ex, i) => (
-                  <div
+                  <JapanesePhraseBlock
                     key={i}
-                    className="p-2.5 rounded-xl bg-[var(--bg-canvas)] flex items-center justify-between gap-2"
-                  >
-                    <div>
-                      <div className="text-xs font-jp font-bold">{ex.jp}</div>
-                      <div className="text-[11px] text-[var(--ink-muted)]">{ex.id}</div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => speakJapanese(ex.jp, { gender: voiceGender })}
-                      className="p-2 rounded-lg border border-[var(--border-ink)] bg-[var(--bg-card)] shrink-0 min-h-[36px] min-w-[36px] flex items-center justify-center"
-                      aria-label={`Putar contoh ${ex.jp}`}
-                    >
-                      <Volume2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  </div>
+                    japanese={ex.jp}
+                    kana={ex.reading}
+                    indonesian={ex.id}
+                    compact
+                  />
                 ))}
               </div>
             </div>
@@ -252,14 +243,33 @@ export const BunpouModule: React.FC = () => {
                   {VERB_CONJUGATION_LIST.map((v) => (
                     <tr key={v.id} className="hover:bg-[#F2B705]/10">
                       <td className="p-3 font-sans">
-                        <button
-                          type="button"
-                          onClick={() => speakJapanese(v.forms.masu, { gender: voiceGender })}
-                          className="font-jp font-black text-sm hover:text-[#D93829] flex items-center gap-1"
-                        >
-                          <span>{v.dictForm}</span>
-                          <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => speakJapanese(v.forms.masu, { gender: voiceGender })}
+                            className="font-jp font-black text-sm hover:text-[#D93829] flex items-center gap-1"
+                            aria-label={`Putar kata kerja ${v.dictForm}`}
+                          >
+                            <span>{v.dictForm}</span>
+                            <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openPitchModal({
+                                text: v.forms.masu,
+                                reading: v.forms.masu,
+                                romaji: v.forms.masu,
+                                pitchType: 'Heiban',
+                                pitchCurve: [0.35, 0.8, 0.8, 0.45],
+                              })
+                            }
+                            className="p-1 rounded bg-[#F2B705] text-[#18181B]"
+                            aria-label={`Shadowing ${v.dictForm}`}
+                          >
+                            <Mic className="w-3 h-3" aria-hidden="true" />
+                          </button>
+                        </div>
                         <span className="text-[11px] text-[var(--ink-muted)]">{v.meaningId}</span>
                       </td>
                       <td className="p-3 font-sans font-bold text-[11px]">{v.group}</td>
