@@ -91,7 +91,7 @@ export const JapanesePhraseBlock: React.FC<JapanesePhraseBlockProps> = ({
           <button
             type="button"
             onClick={handlePlayAudio}
-            title={`Dengarkan pengucapan natural (${voiceGender === 'female' ? 'Wanita' : 'Pria'})`}
+            title={`Dengarkan pengucapan natural (${voiceGender === 'female' ? 'Minami Hamabe' : 'Hiroyuki Sanada'})`}
             aria-label={`Dengarkan pengucapan ${japanese}`}
             className="pop-btn rounded-xl bg-[#D93829] text-white p-2.5 min-h-[42px] min-w-[42px] flex items-center justify-center"
           >

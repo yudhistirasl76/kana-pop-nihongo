@@ -1,5 +1,10 @@
 export type VoiceGender = 'female' | 'male';
 
+export const VOICE_PERSONAS: Record<VoiceGender, { name: string; label: string; style: string }> = {
+  male: { name: 'Hiroyuki Sanada', label: 'Hiroyuki Sanada (Pria)', style: 'Bariton & berwibawa' },
+  female: { name: 'Minami Hamabe', label: 'Minami Hamabe (Wanita)', style: 'Jernih & natural' },
+};
+
 let cachedVoices: SpeechSynthesisVoice[] = [];
 
 function loadVoices(): SpeechSynthesisVoice[] {
@@ -25,7 +30,7 @@ export function speakJapanese(
     onEnd?: () => void;
   } = {}
 ): void {
-  const { gender = 'female', rate = 0.95, onStart, onEnd } = options;
+  const { gender = 'female', rate, onStart, onEnd } = options;
 
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     onStart?.();
@@ -36,14 +41,15 @@ export function speakJapanese(
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'ja-JP';
-  utterance.rate = rate;
+  // Hiroyuki Sanada persona: measured, authoritative cadence; Minami Hamabe persona: crisp, natural cadence
+  utterance.rate = rate ?? (gender === 'male' ? 0.90 : 0.96);
 
   const voices = loadVoices();
   const jpVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
 
   if (jpVoices.length > 0) {
-    const femaleHints = ['haruka', 'kyoko', 'o-ren', 'nanami', 'ayumi', 'female', 'woman', 'google 日本語'];
-    const maleHints = ['ichiro', 'otoya', 'keita', 'daichi', 'male', 'man'];
+    const femaleHints = ['nanami', 'haruka', 'kyoko', 'o-ren', 'ayumi', 'female', 'woman', 'google 日本語'];
+    const maleHints = ['keita', 'ichiro', 'otoya', 'daichi', 'male', 'man'];
 
     const hints = gender === 'male' ? maleHints : femaleHints;
     const matched = jpVoices.find((v) =>
@@ -52,14 +58,13 @@ export function speakJapanese(
 
     if (matched) {
       utterance.voice = matched;
-      utterance.pitch = gender === 'male' ? 0.92 : 1.05;
+      utterance.pitch = gender === 'male' ? 0.85 : 1.08;
     } else {
       utterance.voice = jpVoices[0];
-      // Distinct pitch calibration when system only provides one ja-JP voice
-      utterance.pitch = gender === 'male' ? 0.72 : 1.18;
+      utterance.pitch = gender === 'male' ? 0.68 : 1.16;
     }
   } else {
-    utterance.pitch = gender === 'male' ? 0.72 : 1.18;
+    utterance.pitch = gender === 'male' ? 0.68 : 1.16;
   }
 
   utterance.onstart = () => onStart?.();
