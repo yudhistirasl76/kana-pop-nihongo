@@ -77,10 +77,10 @@ export default {
           return Response.json({ error: 'Text is required' }, { status: 400, headers });
         }
 
-        // Default ElevenLabs multilingual voices if custom IDs are not set in secrets
+        // Default ElevenLabs multilingual voices: mature baritone male (George) & clear natural female
         const voiceId =
           gender === 'male'
-            ? env.ELEVENLABS_VOICE_ID_MALE || 'onwK4e9ZLuTAKqWW03F9'
+            ? env.ELEVENLABS_VOICE_ID_MALE || 'JBFqnCBsd6RMkjVDRZzb'
             : env.ELEVENLABS_VOICE_ID_FEMALE || 'EXAVITQu4vr4xnSDxMaL';
 
         const ttsRes = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
@@ -94,9 +94,9 @@ export default {
             text: text.trim(),
             model_id: 'eleven_multilingual_v2',
             voice_settings: {
-              stability: 0.72,
-              similarity_boost: 0.80,
-              style: 0.15,
+              stability: 0.78,
+              similarity_boost: 0.82,
+              style: 0.08,
               use_speaker_boost: true,
             },
           }),

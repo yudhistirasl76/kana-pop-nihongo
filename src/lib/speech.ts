@@ -22,10 +22,68 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   };
 }
 
+function selectJapaneseVoice(gender: VoiceGender): {
+  voice: SpeechSynthesisVoice | null;
+  pitch: number;
+  rate: number;
+} {
+  const voices = loadVoices();
+  const jpVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
+
+  if (jpVoices.length === 0) {
+    return {
+      voice: null,
+      pitch: gender === 'male' ? 0.78 : 1.06,
+      rate: gender === 'male' ? 0.88 : 0.96,
+    };
+  }
+
+  const femaleHints = ['nanami', 'haruka', 'kyoko', 'o-ren', 'ayumi', 'sayaka', 'female', 'woman'];
+  const maleHints = ['keita', 'otoya', 'ichiro', 'daichi', 'hattori', 'takumi', 'kenji', 'male', 'man'];
+
+  if (gender === 'male') {
+    // 1. Prefer genuine adult male Japanese voice
+    const exactMale = jpVoices.find((v) =>
+      maleHints.some((h) => v.name.toLowerCase().includes(h))
+    );
+    if (exactMale) {
+      return { voice: exactMale, pitch: 0.90, rate: 0.88 };
+    }
+
+    // 2. Prefer local non-female voice (Google cloud voice ignores pitch and stays high-pitched female)
+    const localNonFemale = jpVoices.find(
+      (v) =>
+        v.localService &&
+        !femaleHints.some((h) => v.name.toLowerCase().includes(h))
+    );
+    if (localNonFemale) {
+      return { voice: localNonFemale, pitch: 0.78, rate: 0.88 };
+    }
+
+    // 3. Fallback to any local voice (respects pitch shifting) before remote cloud voices
+    const anyLocal = jpVoices.find((v) => v.localService);
+    if (anyLocal) {
+      return { voice: anyLocal, pitch: 0.76, rate: 0.88 };
+    }
+
+    return { voice: jpVoices[0], pitch: 0.76, rate: 0.88 };
+  }
+
+  // Female voice selection
+  const exactFemale = jpVoices.find((v) =>
+    femaleHints.some((h) => v.name.toLowerCase().includes(h))
+  );
+  if (exactFemale) {
+    return { voice: exactFemale, pitch: 1.04, rate: 0.96 };
+  }
+
+  return { voice: jpVoices[0], pitch: 1.06, rate: 0.96 };
+}
+
 function speakWithWebSpeech(
   text: string,
   gender: VoiceGender,
-  rate?: number,
+  rateOverride?: number,
   onStart?: () => void,
   onEnd?: () => void
 ): void {
@@ -38,32 +96,11 @@ function speakWithWebSpeech(
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'ja-JP';
-  utterance.rate = rate ?? (gender === 'male' ? 0.92 : 0.96);
 
-  const voices = loadVoices();
-  const jpVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
-
-  if (jpVoices.length > 0) {
-    const femaleHints = ['nanami', 'haruka', 'kyoko', 'o-ren', 'ayumi', 'sayaka', 'female', 'woman'];
-    const maleHints = ['keita', 'otoya', 'ichiro', 'daichi', 'hattori', 'takumi', 'male', 'man'];
-
-    const hints = gender === 'male' ? maleHints : femaleHints;
-    const matched = jpVoices.find((v) =>
-      hints.some((h) => v.name.toLowerCase().includes(h))
-    );
-
-    if (matched) {
-      utterance.voice = matched;
-      // Genuine male voice: keep near 1.0 (0.95) for clear, slightly deep, natural adult Japanese
-      utterance.pitch = gender === 'male' ? 0.95 : 1.04;
-    } else {
-      utterance.voice = jpVoices[0];
-      // Avoid robotic distortion when only one system voice exists; use gentle shift only
-      utterance.pitch = gender === 'male' ? 0.88 : 1.08;
-    }
-  } else {
-    utterance.pitch = gender === 'male' ? 0.90 : 1.08;
-  }
+  const { voice, pitch, rate } = selectJapaneseVoice(gender);
+  if (voice) utterance.voice = voice;
+  utterance.pitch = pitch;
+  utterance.rate = rateOverride ?? rate;
 
   utterance.onstart = () => onStart?.();
   utterance.onend = () => onEnd?.();
@@ -85,7 +122,6 @@ export async function speakJapanese(
   const cleanText = text.trim();
   if (!cleanText) return;
 
-  // Stop any currently playing audio
   if (activeAudioEl) {
     activeAudioEl.pause();
     activeAudioEl = null;
@@ -98,6 +134,7 @@ export async function speakJapanese(
   const playBlobUrl = (blobUrl: string) => {
     const audio = new Audio(blobUrl);
     if (rate) audio.playbackRate = rate;
+    else if (gender === 'male') audio.playbackRate = 0.94;
     activeAudioEl = audio;
     audio.onplay = () => onStart?.();
     audio.onended = () => {
