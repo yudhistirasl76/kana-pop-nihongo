@@ -1,5 +1,6 @@
 export interface Env {
   GEMINI_API_KEY: string;
+  GOOGLE_TTS_API_KEY?: string;
   ELEVENLABS_API_KEY?: string;
   ELEVENLABS_VOICE_ID_MALE?: string;
   ELEVENLABS_VOICE_ID_FEMALE?: string;
@@ -7,6 +8,7 @@ export interface Env {
 }
 
 const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
 
 function corsHeaders(origin: string | null, env: Env) {
   const allowed = env.ALLOWED_ORIGIN || '*';
@@ -15,6 +17,44 @@ function corsHeaders(origin: string | null, env: Env) {
     'Access-Control-Allow-Methods': 'POST, OPTIONS, GET',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   };
+}
+
+function base64ToUint8Array(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function wrapPcmAsWav(pcmData: Uint8Array, sampleRate = 24000, numChannels = 1, bitsPerSample = 16): Uint8Array {
+  const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
+  const blockAlign = (numChannels * bitsPerSample) / 8;
+  const wav = new Uint8Array(44 + pcmData.length);
+  const view = new DataView(wav.buffer);
+
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      wav[offset + i] = str.charCodeAt(i);
+    }
+  };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + pcmData.length, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, bitsPerSample, true);
+  writeStr(36, 'data');
+  view.setUint32(40, pcmData.length, true);
+  wav.set(pcmData, 44);
+  return wav;
 }
 
 async function callGemini(apiKey: string, contents: unknown[], systemInstruction?: string) {
@@ -48,6 +88,66 @@ async function callGemini(apiKey: string, contents: unknown[], systemInstruction
   return JSON.parse(rawText);
 }
 
+async function synthesizeWithGeminiTts(
+  apiKey: string,
+  text: string,
+  gender: 'male' | 'female'
+): Promise<{ bytes: Uint8Array; contentType: string }> {
+  const voiceName = gender === 'male' ? 'Charon' : 'Aoede';
+  const stylePrompt =
+    gender === 'male'
+      ? `Speak this Japanese text naturally in a deep, resonant, authoritative, mature 50-year-old Japanese man's baritone voice: ${text}`
+      : `Speak this Japanese text naturally in a warm, clear, adult Japanese woman's voice: ${text}`;
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent?key=${apiKey}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: stylePrompt }] }],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: {
+              voiceName,
+            },
+          },
+        },
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Gemini TTS Error (${res.status}): ${errText}`);
+  }
+
+  const data = (await res.json()) as {
+    candidates?: Array<{
+      content?: {
+        parts?: Array<{ inlineData?: { mimeType?: string; data?: string } }>;
+      };
+    }>;
+  };
+
+  const inline = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+  if (!inline?.data) {
+    throw new Error('Gemini TTS returned no audio data');
+  }
+
+  const rawBytes = base64ToUint8Array(inline.data);
+  const mime = (inline.mimeType || '').toLowerCase();
+
+  if (mime.includes('l16') || mime.includes('pcm')) {
+    const rateMatch = mime.match(/rate=(\d+)/);
+    const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+    return { bytes: wrapPcmAsWav(rawBytes, sampleRate), contentType: 'audio/wav' };
+  }
+
+  return { bytes: rawBytes, contentType: inline.mimeType || 'audio/wav' };
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = request.headers.get('Origin');
@@ -68,53 +168,106 @@ export default {
     }
 
     if (url.pathname === '/api/tts') {
-      if (!env.ELEVENLABS_API_KEY) {
-        return Response.json({ error: 'ELEVENLABS_API_KEY is not configured' }, { status: 501, headers });
-      }
       try {
-        const { text, gender } = (await request.json()) as { text?: string; gender?: 'male' | 'female' };
+        const { text, gender = 'female' } = (await request.json()) as {
+          text?: string;
+          gender?: 'male' | 'female';
+        };
         if (!text || !text.trim()) {
           return Response.json({ error: 'Text is required' }, { status: 400, headers });
         }
 
-        // Default ElevenLabs multilingual voices: mature baritone male (George) & clear natural female
-        const voiceId =
-          gender === 'male'
-            ? env.ELEVENLABS_VOICE_ID_MALE || 'JBFqnCBsd6RMkjVDRZzb'
-            : env.ELEVENLABS_VOICE_ID_FEMALE || 'EXAVITQu4vr4xnSDxMaL';
+        const cleanText = text.trim();
 
-        const ttsRes = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
-          method: 'POST',
-          headers: {
-            'xi-api-key': env.ELEVENLABS_API_KEY,
-            'Content-Type': 'application/json',
-            Accept: 'audio/mpeg',
-          },
-          body: JSON.stringify({
-            text: text.trim(),
-            model_id: 'eleven_multilingual_v2',
-            voice_settings: {
-              stability: 0.78,
-              similarity_boost: 0.82,
-              style: 0.08,
-              use_speaker_boost: true,
-            },
-          }),
-        });
-
-        if (!ttsRes.ok) {
-          const errText = await ttsRes.text();
-          return Response.json({ error: `ElevenLabs error (${ttsRes.status}): ${errText}` }, { status: ttsRes.status, headers });
+        // 1. Google Cloud Neural2 TTS if GOOGLE_TTS_API_KEY is configured
+        if (env.GOOGLE_TTS_API_KEY) {
+          const gRes = await fetch(
+            `https://texttospeech.googleapis.com/v1/text:synthesize?key=${env.GOOGLE_TTS_API_KEY}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                input: { text: cleanText },
+                voice: {
+                  languageCode: 'ja-JP',
+                  name: gender === 'male' ? 'ja-JP-Neural2-D' : 'ja-JP-Neural2-B',
+                },
+                audioConfig: {
+                  audioEncoding: 'MP3',
+                  pitch: gender === 'male' ? -4.0 : -1.0,
+                  speakingRate: gender === 'male' ? 0.92 : 0.95,
+                },
+              }),
+            }
+          );
+          if (gRes.ok) {
+            const gData = (await gRes.json()) as { audioContent?: string };
+            if (gData.audioContent) {
+              const mp3Bytes = base64ToUint8Array(gData.audioContent);
+              return new Response(mp3Bytes, {
+                status: 200,
+                headers: {
+                  ...headers,
+                  'Content-Type': 'audio/mpeg',
+                  'Cache-Control': 'public, max-age=86400',
+                },
+              });
+            }
+          }
         }
 
-        return new Response(ttsRes.body, {
-          status: 200,
-          headers: {
-            ...headers,
-            'Content-Type': 'audio/mpeg',
-            'Cache-Control': 'public, max-age=86400',
-          },
-        });
+        // 2. Gemini 2.5 Flash Native Audio (Charon for deep baritone male, Aoede for warm female)
+        if (env.GEMINI_API_KEY) {
+          const { bytes, contentType } = await synthesizeWithGeminiTts(env.GEMINI_API_KEY, cleanText, gender);
+          return new Response(bytes, {
+            status: 200,
+            headers: {
+              ...headers,
+              'Content-Type': contentType,
+              'Cache-Control': 'public, max-age=86400',
+            },
+          });
+        }
+
+        // 3. ElevenLabs fallback if configured
+        if (env.ELEVENLABS_API_KEY) {
+          const voiceId =
+            gender === 'male'
+              ? env.ELEVENLABS_VOICE_ID_MALE || 'JBFqnCBsd6RMkjVDRZzb'
+              : env.ELEVENLABS_VOICE_ID_FEMALE || 'EXAVITQu4vr4xnSDxMaL';
+
+          const ttsRes = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+            method: 'POST',
+            headers: {
+              'xi-api-key': env.ELEVENLABS_API_KEY,
+              'Content-Type': 'application/json',
+              Accept: 'audio/mpeg',
+            },
+            body: JSON.stringify({
+              text: cleanText,
+              model_id: 'eleven_multilingual_v2',
+              voice_settings: {
+                stability: 0.78,
+                similarity_boost: 0.82,
+                style: 0.08,
+                use_speaker_boost: true,
+              },
+            }),
+          });
+
+          if (ttsRes.ok) {
+            return new Response(ttsRes.body, {
+              status: 200,
+              headers: {
+                ...headers,
+                'Content-Type': 'audio/mpeg',
+                'Cache-Control': 'public, max-age=86400',
+              },
+            });
+          }
+        }
+
+        return Response.json({ error: 'No TTS API key configured on Worker' }, { status: 501, headers });
       } catch (err) {
         const message = err instanceof Error ? err.message : 'TTS error';
         return Response.json({ error: message }, { status: 500, headers });

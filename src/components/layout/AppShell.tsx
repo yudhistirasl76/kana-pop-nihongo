@@ -171,24 +171,24 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <button
                 type="button"
                 onClick={() => setVoiceGender('male')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 min-h-[34px] transition-colors ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-black flex items-center gap-1 min-h-[34px] transition-colors ${
                   voiceGender === 'male' ? 'bg-[#1E3A5F] text-white' : 'text-[var(--ink-muted)]'
                 }`}
-                title="Suara Pria (ElevenLabs)"
+                title="Suara PRIA"
               >
                 <User className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Pria</span>
+                <span>PRIA</span>
               </button>
               <button
                 type="button"
                 onClick={() => setVoiceGender('female')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 min-h-[34px] transition-colors ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-black flex items-center gap-1 min-h-[34px] transition-colors ${
                   voiceGender === 'female' ? 'bg-[#F27D72] text-[#18181B]' : 'text-[var(--ink-muted)]'
                 }`}
-                title="Suara Wanita (ElevenLabs)"
+                title="Suara WANITA"
               >
                 <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Wanita</span>
+                <span>WANITA</span>
               </button>
             </div>
 

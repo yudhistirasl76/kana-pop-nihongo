@@ -276,7 +276,7 @@ export const PitchAnalyzerModal: React.FC = () => {
                         : 'bg-[var(--bg-card)] border-[var(--border-ink)]'
                     }`}
                   >
-                    {g === 'female' ? 'Wanita' : 'Pria'}
+                    {g === 'female' ? 'WANITA' : 'PRIA'}
                   </button>
                 ))}
               </div>
