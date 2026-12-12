@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-canvas: #F6EFE2;
+    --bg-card: #FFFFFF;
+    --bg-elevated: #FFFDF8;
+    --ink-primary: #18181B;
+    --ink-muted: #52525B;
+    --border-ink: #18181B;
+    --shadow-ink: #18181B;
+
+    --brand-vermilion: #D93829;
+    --brand-indigo: #1E3A5F;
+    --brand-yuzu: #F2B705;
+    --brand-matcha: #3B7A57;
+    --brand-sakura: #F27D72;
+  }
+
+  .dark {
+    --bg-canvas: #121316;
+    --bg-card: #1C1E24;
+    --bg-elevated: #252830;
+    --ink-primary: #F6EFE2;
+    --ink-muted: #A1A1AA;
+    --border-ink: #3F3F46;
+    --shadow-ink: #09090B;
+  }
+
+  html {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans JP', system-ui, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--brand-yuzu);
+    outline-offset: 2px;
+  }
+}
+
+.font-jp {
+  font-family: 'Noto Sans JP', 'Plus Jakarta Sans', sans-serif;
+}
+
+.font-ukiyoe {
+  font-family: 'Shippori Mincho', 'Noto Sans JP', serif;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+@layer components {
+  /* Neo-Pop Art Card & Tactile Controls */
+  .pop-card {
+    background-color: var(--bg-card);
+    border: 2px solid var(--border-ink);
+    box-shadow: 4px 4px 0px var(--shadow-ink);
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .dark .pop-card {
+    border-color: #52525B;
+    box-shadow: 4px 4px 0px #000000;
+  }
+
+  .pop-card-interactive:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0px var(--shadow-ink);
+  }
+
+  .pop-card-interactive:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0px var(--shadow-ink);
+  }
+
+  .pop-btn {
+    border: 2px solid var(--border-ink);
+    box-shadow: 3px 3px 0px var(--shadow-ink);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+  }
+
+  .dark .pop-btn {
+    border-color: #71717A;
+    box-shadow: 3px 3px 0px #000000;
+  }
+
+  .pop-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0px var(--shadow-ink);
+  }
+
+  .pop-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0px var(--shadow-ink);
+  }
+
+  /* Subtle Pop-Art Halftone Accent (purpose: framing hero & mascot panels) */
+  .halftone-dots {
+    background-image: radial-gradient(circle, rgba(24, 24, 27, 0.12) 1.5px, transparent 1.5px);
+    background-size: 12px 12px;
+  }
+
+  .dark .halftone-dots {
+    background-image: radial-gradient(circle, rgba(246, 239, 226, 0.08) 1.5px, transparent 1.5px);
+  }
+
+  /* Hanko Stamp Seal */
+  .hanko-stamp {
+    border: 2.5px solid #D93829;
+    color: #D93829;
+    font-family: 'Shippori Mincho', 'Noto Sans JP', serif;
+    font-weight: 800;
+    transform: rotate(-6deg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0.05em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
